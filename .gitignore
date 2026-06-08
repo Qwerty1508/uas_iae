@@ -1,0 +1,21 @@
+# Dependencies
+/user-service/vendor/
+/menu-service/vendor/
+/order-service/vendor/
+/notification-service/vendor/
+node_modules/
+
+# Environment variables
+# We will NOT ignore .env for this specific UAS project to make it easier for the lecturer to run it directly.
+# Normally .env is ignored like this:
+# .env
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+*.swp
+*.swo
+
+# Docker
+# If you have local volume binds, ignore them here

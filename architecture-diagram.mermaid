@@ -1,0 +1,59 @@
+graph TD
+    Client[Client Applications / Postman]
+
+    subgraph "Docker Network (restaurant-net)"
+        API_Gateway[Nginx API Gateway / Load Balancer]
+        
+        subgraph "User & Authentication Service"
+            UserApp[Laravel App (Port 8000)]
+            UserDB[(MySQL - user_db)]
+            ManualGraphQL[Nuwave Lighthouse GraphQL]
+            UserApp --> UserDB
+            ManualGraphQL --> UserApp
+        end
+
+        subgraph "Menu & Inventory Service"
+            MenuApp[Laravel App (Port 8001)]
+            MenuDB[(MySQL - menu_db)]
+            MenuWorker[Queue Worker]
+            MenuApp --> MenuDB
+            MenuWorker --> MenuDB
+        end
+
+        subgraph "Order & Reservation Service"
+            OrderApp[Laravel App (Port 8002)]
+            OrderDB[(PostgreSQL - order_db)]
+            OrderApp --> OrderDB
+        end
+
+        subgraph "Notification Service"
+            NotifApp[Laravel App (Port 8003)]
+            NotifDB[(MySQL - notification_db)]
+            NotifWorker[Queue Worker]
+            NotifApp --> NotifDB
+            NotifWorker --> NotifDB
+        end
+
+        subgraph "Message Broker"
+            RabbitMQ[[RabbitMQ]]
+        end
+
+        subgraph "Hasura GraphQL Engine"
+            Hasura[Hasura (Port 8080)]
+            Hasura -.->|Direct DB Access| OrderDB
+        end
+    end
+
+    Client -->|REST & GraphQL| API_Gateway
+    Client -->|Auto-Generated GraphQL| Hasura
+
+    API_Gateway --> UserApp
+    API_Gateway --> MenuApp
+    API_Gateway --> OrderApp
+    API_Gateway --> NotifApp
+
+    OrderApp -->|Publish 'order_stock_queue'| RabbitMQ
+    OrderApp -->|Publish 'notification_queue'| RabbitMQ
+
+    RabbitMQ -->|Consume 'order_stock_queue'| MenuWorker
+    RabbitMQ -->|Consume 'notification_queue'| NotifWorker
