@@ -1,48 +1,57 @@
-# Restaurant Management and Reservation System - Final Report
+# Sistem Manajemen dan Reservasi Restoran - Laporan Akhir
 
-## 1. Project Overview
+## 1. Gambaran Umum Proyek
 
-This project is a fully integrated backend system for a Restaurant Management and Reservation system using a Microservices architecture. It has been transformed from a base RESTful microservice repository to a robust, scalable restaurant management system. The architecture relies on isolated Docker containers, RESTful APIs, RabbitMQ for asynchronous communication, and a Dual GraphQL strategy (Manual and Hasura).
+Proyek ini merupakan sistem backend terintegrasi penuh untuk Sistem Manajemen dan Reservasi Restoran yang menggunakan arsitektur Microservices. Sistem ini dikembangkan dari repositori dasar microservice RESTful menjadi sistem manajemen restoran yang tangguh dan skalabel. Arsitektur ini mengandalkan container Docker yang terisolasi, API RESTful, RabbitMQ untuk komunikasi asinkron, serta strategi GraphQL ganda (Manual dan Hasura).
 
-## 2. Microservice Architecture
+## 2. Arsitektur Microservice
 
-The system is divided into four distinct microservices, each running in its own container with its own database, ensuring full isolation and decoupling.
+Sistem dibagi menjadi empat microservice yang berbeda, masing-masing berjalan dalam container sendiri dan memiliki database sendiri untuk memastikan isolasi dan decoupling secara penuh.
 
-### 2.1 User & Authentication Service (Port 8000)
-- **Database:** `user_db` (MySQL)
-- **Features:** Handles user registration, authentication, and role management (customer vs admin).
-- **Tech Stack:** Laravel Sanctum provides secure token-based authentication. Additionally, Nuwave Lighthouse provides a manual GraphQL endpoint (`/graphql`) to query and mutate user data.
+### 2.1 Layanan Pengguna & Autentikasi (Port 8000)
 
-### 2.2 Menu & Inventory Service (Port 8001)
-- **Database:** `menu_db` (MySQL)
-- **Features:** Manages the restaurant's food and beverage catalog along with pricing. It acts as the source of truth for stock availability.
-- **Tech Stack:** Laravel REST API. It contains a RabbitMQ Queue Worker that listens to the `order_stock_queue`.
+* **Database:** `user_db` (MySQL)
+* **Fitur:** Menangani registrasi pengguna, autentikasi, dan manajemen peran (pelanggan dan admin).
+* **Teknologi:** Laravel Sanctum menyediakan autentikasi berbasis token yang aman. Selain itu, Nuwave Lighthouse menyediakan endpoint GraphQL manual (`/graphql`) untuk melakukan query dan mutasi data pengguna.
 
-### 2.3 Order & Reservation Service (Port 8002)
-- **Database:** `order_db` (PostgreSQL)
-- **Features:** Processes table bookings and food orders. When an order is placed, this service publishes a job to RabbitMQ to decrement stock asynchronously without blocking the client.
-- **Tech Stack:** Laravel REST API. This service also serves as the data source for the **Hasura GraphQL Engine** (running on Port 8080), which auto-generates a powerful GraphQL API over the reservations and orders schema.
+### 2.2 Layanan Menu & Inventaris (Port 8001)
 
-### 2.4 Notification Service (Port 8003)
-- **Database:** `notification_db` (MySQL)
-- **Features:** An isolated background service that simulates sending email or push notifications.
-- **Tech Stack:** Runs exclusively as a RabbitMQ Queue Worker listening to `notification_queue`. When an order or reservation is created, this service processes the notification event asynchronously.
+* **Database:** `menu_db` (MySQL)
+* **Fitur:** Mengelola katalog makanan dan minuman restoran beserta harganya. Layanan ini menjadi sumber utama informasi ketersediaan stok.
+* **Teknologi:** Laravel REST API. Layanan ini memiliki RabbitMQ Queue Worker yang mendengarkan antrean `order_stock_queue`.
 
-## 3. Data Flow: Asynchronous Order and Stock Processing
+### 2.3 Layanan Pesanan & Reservasi (Port 8002)
 
-To demonstrate the robustness of the system, here is the step-by-step data flow when a user places a food order:
+* **Database:** `order_db` (PostgreSQL)
+* **Fitur:** Memproses pemesanan meja dan pesanan makanan. Ketika pesanan dibuat, layanan ini mengirimkan tugas ke RabbitMQ untuk mengurangi stok secara asinkron tanpa menghambat respons kepada klien.
+* **Teknologi:** Laravel REST API. Layanan ini juga berfungsi sebagai sumber data untuk **Hasura GraphQL Engine** (berjalan pada Port 8080), yang secara otomatis menghasilkan API GraphQL untuk skema reservasi dan pesanan.
 
-1. **Client Request:** The client sends a `POST /api/orders` request to the Order & Reservation Service (Port 8002) with the selected menu items and quantities.
-2. **Synchronous DB Write:** The Order Service synchronously saves the order and order items into its PostgreSQL database (`order_db`), calculating the total amount.
-3. **Asynchronous Dispatch (RabbitMQ):** Immediately after saving the order, the Order Service publishes an `OrderStockJob` to the `order_stock_queue` exchange on RabbitMQ. It also publishes a `NotificationJob` to the `notification_queue`. The client receives a `201 Created` response instantly without waiting for stock updates or emails.
-4. **Queue Worker Processing (Menu Service):** The RabbitMQ Queue Worker running inside the Menu & Inventory Service picks up the message from `order_stock_queue`. It looks up the requested menu items in `menu_db` and decrements their stock values accordingly.
-5. **Queue Worker Processing (Notification Service):** Simultaneously, the RabbitMQ Queue Worker in the Notification Service picks up the message from `notification_queue` and processes the simulated email confirmation, writing logs.
+### 2.4 Layanan Notifikasi (Port 8003)
 
-## 4. Dual GraphQL Implementation
+* **Database:** `notification_db` (MySQL)
+* **Fitur:** Layanan latar belakang yang terisolasi untuk mensimulasikan pengiriman email atau notifikasi push.
+* **Teknologi:** Berjalan secara eksklusif sebagai RabbitMQ Queue Worker yang mendengarkan `notification_queue`. Ketika pesanan atau reservasi dibuat, layanan ini memproses peristiwa notifikasi secara asinkron.
 
-- **Manual GraphQL:** The User Service implements a custom GraphQL schema using `nuwave/lighthouse`. This provides a tailored graph for specific UI needs, such as retrieving a user profile with strict security rules.
-- **Hasura GraphQL:** A separate Hasura container connects directly to the `order_db` PostgreSQL database. It instantly provides rich CRUD capabilities, filtering, and subscriptions over orders and reservations, minimizing backend boilerplate code.
+## 3. Alur Data: Pemrosesan Pesanan dan Stok Secara Asinkron
+
+Untuk menunjukkan ketangguhan sistem, berikut adalah alur data saat pengguna melakukan pemesanan makanan:
+
+1. **Permintaan Klien:** Klien mengirimkan permintaan `POST /api/orders` ke Layanan Pesanan & Reservasi (Port 8002) dengan item menu dan jumlah yang dipilih.
+
+2. **Penyimpanan Data Sinkron:** Layanan Pesanan menyimpan data pesanan dan detail item pesanan ke database PostgreSQL (`order_db`) secara sinkron, sekaligus menghitung total pembayaran.
+
+3. **Pengiriman Asinkron (RabbitMQ):** Segera setelah pesanan disimpan, Layanan Pesanan menerbitkan `OrderStockJob` ke antrean `order_stock_queue` di RabbitMQ. Layanan ini juga menerbitkan `NotificationJob` ke `notification_queue`. Klien langsung menerima respons `201 Created` tanpa harus menunggu pembaruan stok atau pengiriman email.
+
+4. **Pemrosesan Queue Worker (Layanan Menu):** RabbitMQ Queue Worker yang berjalan di dalam Layanan Menu & Inventaris mengambil pesan dari `order_stock_queue`. Worker tersebut mencari item menu yang diminta di `menu_db` dan mengurangi nilai stok sesuai jumlah pesanan.
+
+5. **Pemrosesan Queue Worker (Layanan Notifikasi):** Secara bersamaan, RabbitMQ Queue Worker pada Layanan Notifikasi mengambil pesan dari `notification_queue` dan memproses simulasi email konfirmasi serta mencatat log aktivitas.
+
+## 4. Implementasi GraphQL Ganda
+
+* **GraphQL Manual:** Layanan Pengguna mengimplementasikan skema GraphQL khusus menggunakan `nuwave/lighthouse`. Pendekatan ini menyediakan struktur data yang disesuaikan untuk kebutuhan antarmuka tertentu, seperti mengambil profil pengguna dengan aturan keamanan yang ketat.
+
+* **GraphQL Hasura:** Container Hasura terpisah terhubung langsung ke database PostgreSQL `order_db`. Hasura secara instan menyediakan kemampuan CRUD yang lengkap, fitur penyaringan data, serta subscription untuk pesanan dan reservasi, sehingga mengurangi kebutuhan penulisan kode backend tambahan.
 
 ## 5. Deployment
 
-The entire architecture is deployable via a single `docker-compose.yml` file and orchestrated via the `start-all.sh` script, which automates container building, database migrations, seeding, and queue worker initialization.
+Seluruh arsitektur dapat dijalankan menggunakan satu file `docker-compose.yml` dan dikelola melalui skrip `start-all.sh`, yang mengotomatisasi proses pembangunan container, migrasi database, pengisian data awal (seeding), serta inisialisasi queue worker.

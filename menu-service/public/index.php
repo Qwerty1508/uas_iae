@@ -1,3 +1,4 @@
+<?php error_log(json_encode($_SERVER)); ?>
 <?php
 
 use Illuminate\Contracts\Http\Kernel;
