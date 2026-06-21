@@ -14,7 +14,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\\\"name\\\": \\\"Admin\\\", \\\"email\\\": \\\"admin@test.com\\\", \\\"password\\\": \\\"password\\\", \\\"password_confirmation\\\": \\\"password\\\", \\\"role\\\": \\\"admin\\\"}",
+              "raw": "{\n  \"name\": \"Admin\",\n  \"email\": \"admin@test.com\",\n  \"password\": \"password\",\n  \"password_confirmation\": \"password\",\n  \"role\": \"admin\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -42,7 +42,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\\\"email\\\": \\\"admin@test.com\\\", \\\"password\\\": \\\"password\\\"}",
+              "raw": "{\n  \"email\": \"admin@test.com\",\n  \"password\": \"password\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -119,7 +119,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\\\"name\\\": \\\"Nasi Goreng\\\", \\\"description\\\": \\\"Fried Rice\\\", \\\"price\\\": 25.00, \\\"stock\\\": 100}",
+              "raw": "{\n  \"name\": \"Nasi Goreng\",\n  \"description\": \"Fried Rice\",\n  \"price\": 25.0,\n  \"stock\": 100\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -152,7 +152,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\\\"customer_name\\\": \\\"John Doe\\\", \\\"table_number\\\": 5, \\\"reservation_time\\\": \\\"2023-12-01 19:00:00\\\"}",
+              "raw": "{\n  \"customer_name\": \"John Doe\",\n  \"table_number\": 5,\n  \"reservation_time\": \"2023-12-01 19:00:00\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -180,7 +180,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\\\"customer_name\\\": \\\"John Doe\\\", \\\"items\\\": [{\\\"menu_id\\\": 1, \\\"quantity\\\": 2, \\\"price\\\": 25.00}]}",
+              "raw": "{\n  \"customer_name\": \"John Doe\",\n  \"items\": [\n    {\n      \"menu_id\": 1,\n      \"quantity\": 2,\n      \"price\": 25.0\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
